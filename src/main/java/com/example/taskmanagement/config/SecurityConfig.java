@@ -2,31 +2,23 @@ package com.example.taskmanagement.config;
 
 import com.example.taskmanagement.security.JwtFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
-
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-
 import org.springframework.security.config.http.SessionCreationPolicy;
-
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-
 import org.springframework.security.crypto.password.PasswordEncoder;
-
 import org.springframework.security.web.SecurityFilterChain;
-
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
-
 import org.springframework.web.cors.CorsConfigurationSource;
-
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -35,51 +27,36 @@ public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
 
+    @Value("${app.cors.allowed-origin-patterns:http://localhost:5173,https://*.vercel.app}")
+    private String allowedOriginPatterns;
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http
     ) throws Exception {
 
         http
-
-                // CORS有効
                 .cors(Customizer.withDefaults())
-
-                // CSRF無効
                 .csrf(csrf -> csrf.disable())
-
-                // H2対応
                 .headers(headers ->
                         headers.frameOptions(
                                 frame -> frame.disable()
                         )
                 )
-
-                // セッション無効
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
                         )
                 )
-
-                // 認可設定
                 .authorizeHttpRequests(auth -> auth
-
                         .requestMatchers(
-
                                 "/api/auth/**",
-
                                 "/swagger-ui/**",
-
                                 "/v3/api-docs/**",
-
                                 "/h2-console/**"
-
                         ).permitAll()
-
                         .anyRequest().authenticated()
                 )
-
                 .addFilterBefore(
                         jwtFilter,
                         UsernamePasswordAuthenticationFilter.class
@@ -88,20 +65,18 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // CORS設定
     @Bean
-    public CorsConfigurationSource
-    corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        List<String> originPatterns = Arrays.stream(allowedOriginPatterns.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isBlank())
+                .toList();
 
         CorsConfiguration configuration =
                 new CorsConfiguration();
 
-        // React側URL
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
-        );
-
-        // 許可HTTPメソッド
+        configuration.setAllowedOriginPatterns(originPatterns);
         configuration.setAllowedMethods(
                 List.of(
                         "GET",
@@ -111,13 +86,7 @@ public class SecurityConfig {
                         "OPTIONS"
                 )
         );
-
-        // 許可ヘッダー
-        configuration.setAllowedHeaders(
-                List.of("*")
-        );
-
-        // Authorization許可
+        configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
@@ -138,8 +107,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager
-    authenticationManager(
+    public AuthenticationManager authenticationManager(
             AuthenticationConfiguration config
     ) throws Exception {
 

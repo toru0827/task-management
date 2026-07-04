@@ -62,3 +62,27 @@ https://github.com/toru0827/task-management-front
 ## Notes
 
 ローカル実行ではH2 Databaseを使用します。`data/` 配下のDBファイルはローカル実行時に生成されるため、Git管理対象外にしています。
+
+## Deployment
+
+Renderの無料枠で公開できます。
+
+推奨設定:
+
+```text
+Service Type: Web Service
+Runtime: Docker
+Root Directory: .
+Dockerfile Path: ./Dockerfile
+```
+
+主な環境変数:
+
+```env
+APP_CORS_ALLOWED_ORIGIN_PATTERNS=http://localhost:5173,https://*.vercel.app
+APP_JWT_SECRET=32文字以上の任意の秘密文字列
+H2_CONSOLE_ENABLED=false
+SPRING_JPA_SHOW_SQL=false
+```
+
+Renderの無料枠ではアクセスがない時間が続くとスリープし、初回アクセスに時間がかかる場合があります。
